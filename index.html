@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0d0d0f">
+  <title>VendVantage | Scout your own route</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      background: #08080a;
+      color: #f4f2ec;
+      font: 1rem/1.4 system-ui, sans-serif;
+    }
+    main {
+      position: relative;
+      width: min(100vw, 56.25vh);
+      width: min(100vw, 56.25dvh);
+      aspect-ratio: 9 / 16;
+      background: #0d0d0f;
+    }
+    video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      cursor: pointer;
+    }
+    button {
+      position: absolute;
+      inset: auto 0 5%;
+      margin: auto;
+      width: clamp(44px, 7.5vh, 66px);
+      max-width: 30%;
+      aspect-ratio: 1;
+      border: 1px solid #c4f86a;
+      padding: 0;
+      border-radius: 50%;
+      background: #c4f86a;
+      color: #0d0d0f;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    button:focus-visible { outline: 3px solid #f4f2ec; outline-offset: 5px; }
+    svg { display: block; width: 50%; margin: auto; fill: currentColor; }
+    .pause, .playing .play { display: none; }
+    .playing .pause { display: block; }
+    .playing { color: #f4f2ec; background: #0d0d0f; border-color: currentColor; }
+    .playing:not(:hover, :focus-visible) { opacity: .55; }
+    p {
+      position: absolute;
+      inset: auto 5% 20%;
+      text-align: center;
+      background: #0d0d0f;
+    }
+    p:empty { display: none; }
+  </style>
+</head>
+<body>
+  <main aria-label="VendVantage">
+    <video id="reel" src="./reel.mp4" controls playsinline preload="auto"
+           aria-label="VendVantage: how to scout vending locations">
+      <a href="./reel.mp4">Watch the VendVantage reel</a>
+    </video>
+    <button hidden type="button" aria-controls="reel" aria-label="Play">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path class="play" d="M6 3.5 21 12 6 20.5Z"/>
+        <path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/>
+      </svg>
+    </button>
+    <p role="alert"></p>
+  </main>
+  <script>
+    const reel = document.getElementById('reel');
+    const button = document.querySelector('button');
+    const message = document.querySelector('p');
+    function update() {
+      const playing = !reel.paused && !reel.ended;
+      button.classList.toggle('playing', playing);
+      button.setAttribute('aria-label', playing ? 'Pause' : reel.ended ? 'Replay' : 'Play');
+    }
+    function showError() {
+      message.textContent = 'Unable to play the video. Reload the page to try again.';
+      update();
+    }
+    function toggle() {
+      if (!reel.paused) {
+        reel.pause();
+        return;
+      }
+      message.textContent = '';
+      reel.play().catch(error => {
+        if (error.name === 'AbortError' && reel.paused) return;
+        showError();
+      });
+    }
+    reel.addEventListener('click', toggle);
+    button.addEventListener('click', toggle);
+    document.addEventListener('keydown', event => {
+      if (event.code === 'Space' && event.target === document.body) {
+        event.preventDefault();
+        if (!event.repeat) toggle();
+      }
+    });
+    for (const event of ['play', 'pause', 'ended']) reel.addEventListener(event, update);
+    reel.addEventListener('error', showError);
+    reel.controls = false;
+    button.hidden = false;
+    if (reel.error) showError();
+  </script>
+</body>
+</html>
